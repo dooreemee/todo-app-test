@@ -22,7 +22,7 @@ function displayTodos(todos) {
             <span>${todo.title}</span>
 
             <button onclick="deleteTodo(${todo.id})">
-                Delete
+                Delete (CI/CD v2) 
             </button>
         `;
 
