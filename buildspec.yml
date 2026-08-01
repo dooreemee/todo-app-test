@@ -1,0 +1,39 @@
+version: 0.2
+
+# CodeBuild buildspec for DCE03.2 A1 Q3a.
+# Builds both microservice Docker images, pushes them to ECR, and
+# forces a new ECS deployment so the running tasks pick up the new images.
+# AWS_ACCOUNT_ID, AWS_DEFAULT_REGION and the resource names are supplied
+# as environment variables by the CodeBuild project (see cicd-monitoring.yaml).
+
+phases:
+  pre_build:
+    commands:
+      - echo "== Pre-build =="
+      - echo "Logging in to Amazon ECR in region $AWS_DEFAULT_REGION"
+      - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com"
+      - FRONTEND_URI="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com/${FRONTEND_ECR_REPO}"
+      - BACKEND_URI="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com/${BACKEND_ECR_REPO}"
+      - echo "FRONTEND_URI=$FRONTEND_URI"
+      - echo "BACKEND_URI=$BACKEND_URI"
+
+  build:
+    commands:
+      - echo "== Build =="
+      - echo "Building backend image"
+      - docker build -t "$BACKEND_URI:latest" ./backend
+      - echo "Building frontend image"
+      - docker build -t "$FRONTEND_URI:latest" ./frontend
+
+  post_build:
+    commands:
+      - echo "== Post-build =="
+      - echo "Pushing backend image"
+      - docker push "$BACKEND_URI:latest"
+      - echo "Pushing frontend image"
+      - docker push "$FRONTEND_URI:latest"
+      - echo "Forcing new ECS deployment on backend service"
+      - aws ecs update-service --cluster "$ECS_CLUSTER" --service "$BACKEND_SERVICE" --force-new-deployment --region "$AWS_DEFAULT_REGION" > /dev/null
+      - echo "Forcing new ECS deployment on frontend service"
+      - aws ecs update-service --cluster "$ECS_CLUSTER" --service "$FRONTEND_SERVICE" --force-new-deployment --region "$AWS_DEFAULT_REGION" > /dev/null
+      - echo "Build and deploy complete"
