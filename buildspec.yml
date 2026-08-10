@@ -26,12 +26,12 @@ phases:
       - docker build -t "$FRONTEND_URI:latest" ./frontend
 
   post_build:
-  commands:
-    - echo "ECS_CLUSTER=$ECS_CLUSTER"
-    - echo "BACKEND_SERVICE=$BACKEND_SERVICE"
-    - echo "FRONTEND_SERVICE=$FRONTEND_SERVICE"
-    - echo "AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION"
-    - aws ecs update-service --cluster "$ECS_CLUSTER" --service "$BACKEND_SERVICE" --force-new-deployment --region "$AWS_DEFAULT_REGION"
-    - echo "Forcing new ECS deployment on frontend service"
-    - aws ecs update-service --cluster "$ECS_CLUSTER" --service "$FRONTEND_SERVICE" --force-new-deployment --region "$AWS_DEFAULT_REGION"
-    - echo "Build and deploy complete"
+    commands:
+      - echo "ECS_CLUSTER=$ECS_CLUSTER"
+      - echo "BACKEND_SERVICE=$BACKEND_SERVICE"
+      - echo "FRONTEND_SERVICE=$FRONTEND_SERVICE"
+      - echo "AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION"
+      - aws ecs update-service --cluster "$ECS_CLUSTER" --service "$BACKEND_SERVICE" --force-new-deployment --region "$AWS_DEFAULT_REGION"
+      - echo "Forcing new ECS deployment on frontend service"
+      - aws ecs update-service --cluster "$ECS_CLUSTER" --service "$FRONTEND_SERVICE" --force-new-deployment --region "$AWS_DEFAULT_REGION"
+      - echo "Build and deploy complete"
